@@ -1,47 +1,135 @@
-/// <reference types="cypress" />
+// <reference types="cypress" />
 
 describe('Testes da Funcionalidade Catálogo de Livros', () => {
 
-let token
-beforeEach(() => {
-    cy.geraToken('admin@biblioteca.com', 'admin123').then(tkn => {
-        token = tkn
-    })
-});
+     let token
+     let bookId
 
-    // Objetivo: Verificar que a API retorna lista de livros com paginação e filtros funcionando
-    // Validar que filtros por categoria e autores funcionam corretamente
-    it('GET - Deve listar livros com filtros e paginação', () => {
-         //TODO: 
-    });
+     beforeEach(() => {
+          cy.geraToken('admin@biblioteca.com', 'admin123')
+               .then(tkn => {
+                    token = tkn
+               })
+     })
 
-    // Objetivo: Validar que é possível obter detalhes de um livro específico pelo ID
-    // Verificar que todos os campos do livro são retornados corretamente
-    it('GET - Deve obter detalhes de um livro específico', () => {
-         //TODO: 
-    });
+     it('GET - Deve listar livros com filtros e paginação', () => {
+          cy.api({
+               method: 'GET',
+               url: 'books',
+               headers: { Authorization: token },
+               qs: {
+                    page: 1,
+                    limit: 20,
+                    search: 'Iracema'
+               }
+          }).then(response => {
+               expect(response.status).to.equal(200)
+          })
+     })
 
-    // Objetivo: Validar que um novo livro é adicionado com sucesso ao catálogo
-    // Verificar que apenas admin pode adicionar novos livros (validação de permissão)
-    it('POST - Deve cadastrar um novo livro com sucesso', () => {
-         //TODO: 
-    });
+     it('GET - Deve obter detalhes de um livro específico', () => {
+          cy.api({
+               method: 'GET',
+               url: 'books/2',
+               headers: { Authorization: token }
+          }).then((response) => {
+               expect(response.status).to.equal(200)
+          })
+     })
 
-    // Objetivo: Garantir que dados inválidos são rejeitados ao adicionar um livro
-    // Validar mensagens de erro apropriadas para dados faltantes ou incorretos
-    it('POST -  Deve rejeitar livro com dados inválidos', () => {
-         //TODO: 
-    });
+     it('POST - Deve cadastrar um novo livro com sucesso', () => {
 
-    // Objetivo: Validar que um livro pode ser atualizado com sucesso
-    // Verificar que apenas admin pode atualizar livros (validação de permissão)
-    it('PUT - Deve atualizar um livro previamente cadastrado', () => {
-         //TODO: 
-    });
+          const uniqueTitle = `Livro Teste ${Date.now()}`
+          const uniqueIsbn = `978-85-260-${Date.now()}`
 
-    // Objetivo: Validar que um livro pode ser removido do catálogo
-    // Verificar que apenas admin pode deletar livros (validação de permissão)
-    it('DELETE - Deve deletar um livro previamente cadastrado', () => {
-        //TODO: 
-    });
-});
+          cy.api({
+               method: 'POST',
+               url: 'books',
+               headers: { Authorization: token },
+               body: {
+                    title: uniqueTitle,
+                    author: "José de Alencar",
+                    category: "Literatura Brasileira",
+                    isbn: uniqueIsbn,
+                    total_copies: 3
+               }
+          }).then((response) => {
+
+               expect(response.status).to.equal(201)
+
+               bookId = response.body.book.id
+               expect(bookId).to.exist
+          })
+     })
+
+     it('POST - Deve rejeitar cadastro de livro sem título', () => {
+
+          cy.api({
+               method: 'POST',
+               url: 'books',
+               headers: { Authorization: token },
+               failOnStatusCode: false,
+               body: {
+                    title: "",
+                    author: "Autor Teste",
+                    category: "Literatura",
+                    total_copies: 3
+               }
+          }).then((response) => {
+
+               expect(response.status).to.equal(400)
+
+               expect(response.body.message)
+                    .to.equal('"title" is not allowed to be empty')
+
+          })
+     })
+
+     it('PUT - Deve atualizar um livro existente', () => {
+
+          cy.api({
+               method: 'PUT',
+               url: 'books/52',
+               headers: { Authorization: token },
+               body: {
+                    title: "Livro Atualizado Direto 10",
+                    author: "Autor Atualizado",
+                    description: "Descrição nova",
+                    category: "Categoria Atualizada",
+                    editor: "Editora X",
+                    language: "Português",
+                    publication_year: 2025,
+                    pages: 320,
+                    format: "Físico",
+                    total_copies: 6,
+                    available_copies: 6
+               }
+          }).then((response) => {
+
+               expect(response.status).to.equal(200)
+
+               expect(response.body.message)
+                    .to.equal('Livro atualizado com sucesso.')
+
+          })
+
+     })
+
+     it('DELETE - Deve deletar um livro previamente cadastrado', () => {
+
+          cy.api({
+               method: 'DELETE',
+               url: 'books/33',
+               headers: { Authorization: token }
+          }).then((deleteResponse) => {
+
+               expect(deleteResponse.status).to.equal(200)
+
+               expect(deleteResponse.body.message)
+                    .to.equal('Livro deletado com sucesso.')
+
+          })
+
+     })
+
+})
