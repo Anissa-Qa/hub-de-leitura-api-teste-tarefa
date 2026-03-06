@@ -52,3 +52,47 @@ Cypress.Commands.add('geraToken', (email, senha) => {
             return response.body.user.id
         })
  })
+
+ Cypress.Commands.add('deletarLivro', (token, id) => {
+  return cy.api({
+    method: 'DELETE',
+    url: `books/${id}`,
+    headers: {
+      Authorization: token
+    }
+  })
+})
+
+Cypress.Commands.add('cadastrarLivro', (token, title, author, category, total_copies) => {
+
+   const bookData = {
+      title: title || `Livro Teste ${Date.now()}`,
+      author: author || `Autor Teste`,
+      category: category || `Categoria Teste`,
+      total_copies: total_copies || 5
+   }
+
+   return cy.api({
+        method: 'POST',
+        url: 'books',
+        headers: { Authorization: token },
+        body: bookData
+   })
+
+})
+
+Cypress.Commands.add('atualizarLivro', (token, id, title, author, category, total_copies) => {
+     return cy.api ({
+          method: 'PUT',
+          url: `books/${id}`,
+          headers: { Authorization: token },
+          body: {
+               title: title, 
+               author: author,
+               category: category,
+               total_copies: total_copies
+          }
+     })
+})
+
+

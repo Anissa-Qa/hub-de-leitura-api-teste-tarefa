@@ -4,6 +4,10 @@ describe('Testes da Funcionalidade Catálogo de Livros', () => {
 
      let token
      let bookId
+     let deleteBook
+     let cadastrarLivro
+     let atualizarLivro
+
 
      beforeEach(() => {
           cy.geraToken('admin@biblioteca.com', 'admin123')
@@ -40,30 +44,16 @@ describe('Testes da Funcionalidade Catálogo de Livros', () => {
      it('POST - Deve cadastrar um novo livro com sucesso', () => {
 
           const uniqueTitle = `Livro Teste ${Date.now()}`
-          const uniqueIsbn = `978-85-260-${Date.now()}`
 
-          cy.api({
-               method: 'POST',
-               url: 'books',
-               headers: { Authorization: token },
-               body: {
-                    title: uniqueTitle,
-                    author: "José de Alencar",
-                    category: "Literatura Brasileira",
-                    isbn: uniqueIsbn,
-                    total_copies: 3
-               }
-          }).then((response) => {
-
-               expect(response.status).to.equal(201)
-
-               bookId = response.body.book.id
-               expect(bookId).to.exist
-          })
+          cy.cadastrarLivro(token, uniqueTitle, "Autor Teste", "Literatura", 3)
+               .then((response) => {
+                    expect(response.status).to.equal(201)
+                    bookId = response.body.book.id
+                    expect(bookId).to.exist
+               })
      })
 
      it('POST - Deve rejeitar cadastro de livro sem título', () => {
-
           cy.api({
                method: 'POST',
                url: 'books',
@@ -76,60 +66,40 @@ describe('Testes da Funcionalidade Catálogo de Livros', () => {
                     total_copies: 3
                }
           }).then((response) => {
-
                expect(response.status).to.equal(400)
-
-               expect(response.body.message)
-                    .to.equal('"title" is not allowed to be empty')
-
+               expect(response.body.message).to.equal('"title" is not allowed to be empty')
           })
      })
 
      it('PUT - Deve atualizar um livro existente', () => {
-
-          cy.api({
-               method: 'PUT',
-               url: 'books/52',
-               headers: { Authorization: token },
-               body: {
-                    title: "Livro Atualizado Direto 10",
-                    author: "Autor Atualizado",
-                    description: "Descrição nova",
-                    category: "Categoria Atualizada",
-                    editor: "Editora X",
-                    language: "Português",
-                    publication_year: 2025,
-                    pages: 320,
-                    format: "Físico",
-                    total_copies: 6,
-                    available_copies: 6
-               }
-          }).then((response) => {
-
-               expect(response.status).to.equal(200)
-
-               expect(response.body.message)
-                    .to.equal('Livro atualizado com sucesso.')
-
-          })
-
+          cy.atualizarLivro(token, 6, "Livro Teste Atualizado", "Autor Teste", "Literatura", 5)
+               .then((response) => {
+                    expect(response.status).to.equal(200)
+                    expect(response.body.message)
+                         .to.equal('Livro atualizado com sucesso.')
+               })
      })
 
-     it('DELETE - Deve deletar um livro previamente cadastrado', () => {
+it('DELETE - Deve criar e deletar um livro dinamicamente', () => {
 
-          cy.api({
-               method: 'DELETE',
-               url: 'books/33',
-               headers: { Authorization: token }
-          }).then((deleteResponse) => {
+    cy.cadastrarLivro(token)
+      .then((createResponse) => {
 
-               expect(deleteResponse.status).to.equal(200)
+        expect(createResponse.status).to.equal(201)
 
-               expect(deleteResponse.body.message)
-                    .to.equal('Livro deletado com sucesso.')
+       const bookId = createResponse.body.book.id
+
+        cy.deletarLivro(token, bookId)
+          .then((deleteResponse) => {
+
+            expect(deleteResponse.status).to.equal(200)
+            expect(deleteResponse.body.message)
+              .to.equal('Livro deletado com sucesso.')
 
           })
-
-     })
+ })
 
 })
+})   
+
+
